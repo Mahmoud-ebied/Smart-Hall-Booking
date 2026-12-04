@@ -1,3 +1,8 @@
+# 🏫 Smart Hall Booking System
+
+[🚀 اضغط هنا لتشغيل المشروع مباشرة](https://mahmoud-ebied.github.io/Smart-Hall-Booking/)
+
+---
 # Smart Hall Booking System
 
 **Topic:** Greedy Algorithms — Activity Selection  

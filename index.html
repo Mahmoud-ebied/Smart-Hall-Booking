@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نظام حجز القاعات الذكي</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f4f6fb;color:#172033;margin:0;padding:24px}
+main{max-width:850px;margin:auto;background:white;padding:24px;border-radius:16px;box-shadow:0 8px 28px #17203312}
+h1{margin-top:0;color:#243b70}.hint{color:#596579;line-height:1.8}
+.row{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:8px;margin:10px 0}
+input{min-width:0;padding:12px;border:1px solid #ccd3e0;border-radius:8px;font-size:15px}
+button{border:0;border-radius:8px;padding:11px 16px;cursor:pointer;font-size:15px;background:#284b91;color:white}
+button.secondary{background:#e8edf7;color:#243b70}button.remove{background:#fbe9e9;color:#a12c2c}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+#results{margin-top:24px}.result{padding:14px;border-radius:10px;margin:8px 0;background:#eef8f0}
+.rejected{background:#fff2ed}.muted{color:#667085;font-size:14px}
+@media(max-width:650px){.row{grid-template-columns:1fr 1fr}.row input:first-child{grid-column:1/-1}.row button{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<h1>نظام حجز القاعات الذكي</h1>
+<p class="hint">أدخل طلبات حجز القاعة، وحدد وقت البداية والنهاية لكل طلب. سيختار النظام أكبر عدد ممكن من الحجوزات التي لا تتعارض باستخدام خوارزمية Greedy Activity Selection.</p>
+<div id="bookings">
+  <div class="row">
+    <input aria-label="اسم الحجز" placeholder="اسم الحجز أو المحاضرة">
+    <input aria-label="وقت البداية" type="number" min="0" step="1" placeholder="البداية (مثلاً 9)">
+    <input aria-label="وقت النهاية" type="number" min="1" step="1" placeholder="النهاية (مثلاً 11)">
+    <button class="remove" type="button" onclick="removeRow(this)">حذف</button>
+  </div>
+</div>
+<div class="actions">
+<button type="button" class="secondary" onclick="addRow()">+ إضافة حجز</button>
+<button type="button" onclick="calculate()">اعرض الحجوزات المقبولة</button>
+</div>
+<div id="results" aria-live="polite"></div>
+<p class="muted">ملاحظة: أدخل أوقاتًا صحيحة، ويجب أن يكون وقت النهاية أكبر من وقت البداية.</p>
+</main>
+<script>
+function addRow(){
+ const row=document.createElement('div'); row.className='row';
+ row.innerHTML='<input aria-label="اسم الحجز" placeholder="اسم الحجز أو المحاضرة"><input aria-label="وقت البداية" type="number" min="0" step="1" placeholder="البداية (مثلاً 9)"><input aria-label="وقت النهاية" type="number" min="1" step="1" placeholder="النهاية (مثلاً 11)"><button class="remove" type="button" onclick="removeRow(this)">حذف</button>';
+ document.getElementById('bookings').appendChild(row);
+}
+function removeRow(button){
+ const rows=document.querySelectorAll('#bookings .row');
+ if(rows.length===1){rows[0].querySelectorAll('input').forEach(x=>x.value='');return;}
+ button.parentElement.remove();
+}
+function calculate(){
+ const rows=[...document.querySelectorAll('#bookings .row')];
+ const items=[]; const errors=[];
+ rows.forEach((r,i)=>{
+  const [nameEl,startEl,endEl]=r.querySelectorAll('input');
+  const name=nameEl.value.trim()||`حجز ${i+1}`;
+  const start=Number(startEl.value), end=Number(endEl.value);
+  if(startEl.value===''||endEl.value===''||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<=start){
+   errors.push(`راجع وقت البداية والنهاية في الحجز رقم ${i+1}.`);
+  }else items.push({name,start,end,order:i});
+ });
+ const out=document.getElementById('results');
+ if(errors.length){out.innerHTML='<h2>راجع البيانات</h2>'+errors.map(e=>`<p>${e}</p>`).join('');return;}
+ if(!items.length){out.innerHTML='<p>أضف حجزًا واحدًا على الأقل.</p>';return;}
+ const sorted=[...items].sort((a,b)=>a.end-b.end||a.start-b.start||a.order-b.order);
+ const accepted=[]; let lastEnd=-Infinity;
+ for(const item of sorted){if(item.start>=lastEnd){accepted.push(item);lastEnd=item.end;}}
+ const chosen=new Set(accepted.map(x=>x.order));
+ const rejected=items.filter(x=>!chosen.has(x.order));
+ const card=x=>`<div class="result"><strong>${escapeHtml(x.name)}</strong> — من ${x.start}:00 إلى ${x.end}:00</div>`;
+ const bad=x=>`<div class="result rejected"><strong>${escapeHtml(x.name)}</strong> — من ${x.start}:00 إلى ${x.end}:00 <span class="muted">(مرفوض لتعارضه مع حجز مقبول)</span></div>`;
+ out.innerHTML=`<h2>النتيجة</h2><p>عدد الحجوزات المقبولة: <strong>${accepted.length}</strong> من أصل ${items.length}</p><h3>الحجوزات المقبولة</h3>${accepted.length?accepted.map(card).join(''):'<p>لا يوجد.</p>'}<h3>الحجوزات المرفوضة</h3>${rejected.length?rejected.map(bad).join(''):'<p>لا توجد حجوزات مرفوضة.</p>'}`;
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+</script>
+</body>
+</html>

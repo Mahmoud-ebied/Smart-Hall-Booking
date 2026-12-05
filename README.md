@@ -3,11 +3,11 @@
 [🚀 اضغط هنا لتشغيل المشروع مباشرة](https://mahmoud-ebied.github.io/Smart-Hall-Booking/)
 
 ---
-# Smart Hall Booking System
+
 
 **Topic:** Greedy Algorithms — Activity Selection  
 **Language:** Python 3  
-**Type:** Educational console application
+**Type:** Type: Python console application + Web Demo
 
 ## Project idea
 The program organizes requests to use one university hall. Each request contains an activity/person name, a start time, and a finish time. It selects the maximum number of bookings that do not overlap.
